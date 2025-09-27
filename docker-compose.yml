@@ -1,0 +1,43 @@
+services:
+  web:
+    build:
+      context: ./docker/
+      dockerfile: web.docker
+    volumes:
+      - ./:/var/www:cached
+    ports:
+      - "8082:80"
+    links:
+      - app
+  app:
+    build:
+      context: ./docker/
+      dockerfile: app.docker
+    volumes:
+      - ./:/var/www:cached
+      - ./docker/fpm/php.ini:/usr/local/etc/php/php.ini
+    links:
+      - db
+      - redis
+    environment:
+      - DB_PORT=${DB_PORT}
+      - DB_HOST=${DB_HOST}
+  db:
+    image: mariadb:12.0
+    platform: linux/amd64
+    volumes:
+      - ~/.docker/${APP_NAME}/data/mysql:/var/lib/mysql:cached
+    environment:
+      - MARIADB_USER=${DB_USERNAME}
+      - MARIADB_PASSWORD=${DB_PASSWORD}
+      - MARIADB_ROOT_PASSWORD=${DB_PASSWORD}
+      - MARIADB_DATABASE=${DB_DATABASE}
+    ports:
+      - "33062:3306"
+
+  redis:
+    build: ./docker/redis
+    volumes:
+      - ~/.docker/${APP_NAME}/data/redis:/data:cached
+    ports:
+      - "26379:6379"
